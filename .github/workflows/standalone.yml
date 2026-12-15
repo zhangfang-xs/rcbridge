@@ -1,0 +1,182 @@
+# 在 GitHub 的 Windows、Mac、Linux 機器上構建「不需要 Python」的獨立版被控端，
+# 每個系統都跑冒煙測試和 tests/test_standalone.py，最後打成各系統的一鍵安裝包。
+# 手動運行：倉庫頁面 → Actions → standalone → Run workflow；結果在運行頁面底部的 Artifacts 裡下載：
+# 遠控橋安裝包-Windows / -Mac / -Linux 各是一個系統的一鍵安裝包，build-only-* 只是中間產物；
+# download-page 是下載頁整套文件（scripts/build-download-page.py），原樣放進服務器下載目錄。
+name: standalone
+
+on:
+  workflow_dispatch:
+    inputs:
+      relay:
+        description: 一鍵安裝包預設的中繼地址
+        default: https://relay.example.com
+      approver:
+        description: local（只有電腦前的人能批准）或 any（手機也能批准）
+        default: local
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: rcbridge-windows-x64
+          - os: macos-latest          # Apple 芯片
+            target: rcbridge-macos-arm64
+          - os: macos-15-intel        # Intel
+            target: rcbridge-macos-x64
+          - os: ubuntu-22.04          # glibc 2.35：打出來的程序能在 Ubuntu 22.04 及更新的系統上運行
+            target: rcbridge-linux-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python（Windows：python.org 版 3.13，帶 tkinter）
+        if: runner.os == 'Windows'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Python（Mac：python.org 官方安裝包 3.13.17，帶 Tk 8.6）
+        if: runner.os == 'macOS'
+        run: |
+          curl -fsSL -o /tmp/python.pkg https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg
+          echo "3053592af66128269efab37fe7851a4894920b27c442aeec99ce4d34d17c07e3  /tmp/python.pkg" | shasum -a 256 -c -
+          sudo installer -pkg /tmp/python.pkg -target /
+          echo "PYBUILD=/Library/Frameworks/Python.framework/Versions/3.13/bin/python3" >> "$GITHUB_ENV"
+
+      - name: Python（Linux：系統 python3 + python3-tk，Tk 帶 Xft）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 python3-venv python3-tk python3-dev \
+            libpython3.10 binutils xvfb xclip xauth
+          echo "PYBUILD=/usr/bin/python3" >> "$GITHUB_ENV"
+
+      - name: 構建並冒煙測試
+        shell: bash
+        run: |
+          PY="${PYBUILD:-python}"
+          "$PY" scripts/build-standalone.py --python "$PY" --smoke
+
+      - name: 驗收測試（用打包出的程序當被控端）
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            python -m pip install -q "aiohttp>=3.9"; TP=python
+          else
+            "$PYBUILD" -m venv "$RUNNER_TEMP/testenv"; TP="$RUNNER_TEMP/testenv/bin/python"
+            "$TP" -m pip install -q "aiohttp>=3.9"
+          fi
+          APP="dist/standalone/${{ matrix.target }}/app"
+          case "$RUNNER_OS" in
+            Windows) "$TP" tests/test_standalone.py --exe "$APP/rcontrol.exe" ;;
+            macOS)   "$TP" tests/test_standalone.py --exe "$APP/RCBridge.app/Contents/MacOS/rcontrol" ;;
+            Linux)   xvfb-run -a -s "-screen 0 1280x800x24" "$TP" tests/test_standalone.py --exe "$APP/rcontrol" --gui ;;
+          esac
+
+      - name: 源碼測試（tests/test_platform.py、tests/test_e2e.py）
+        if: runner.os == 'Linux'
+        run: |
+          "$RUNNER_TEMP/testenv/bin/python" tests/test_platform.py
+          "$RUNNER_TEMP/testenv/bin/python" tests/test_e2e.py
+
+      - name: Linux 安裝腳本（非交互）安裝、運行、卸載
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p /tmp/pkg/rcbridge
+          cp -a scripts dist/standalone/${{ matrix.target }}/app /tmp/pkg/rcbridge/
+          cp dist/standalone/${{ matrix.target }}/BUILD-INFO.txt /tmp/pkg/rcbridge/
+          RC_UI=tty RC_ASSUME_YES=1 RC_PKG_DRYRUN=1 xvfb-run -a bash /tmp/pkg/rcbridge/scripts/install-linux.sh \
+            --relay https://relay.example.com --dir /tmp/inst --no-pair </dev/null
+          /tmp/inst/rcontrol host status --home /tmp/inst/data/host
+          bash /tmp/inst/scripts/uninstall-linux.sh --dir /tmp/inst </dev/null
+          test ! -e /tmp/inst/app
+
+      # 只給下面的 package 步驟用，不是安裝包；保留 1 天
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-only-${{ matrix.target }}
+          path: |
+            dist/standalone/${{ matrix.target }}.zip
+            dist/standalone/${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: build-only-*
+          path: ${{ runner.temp }}/artifacts
+      - name: 解開各系統的程序（保留權限和符號鏈接）
+        run: |
+          mkdir -p dist/standalone
+          for f in "$RUNNER_TEMP"/artifacts/*/*.tar.gz; do tar -xzf "$f" -C dist/standalone; done
+          for f in "$RUNNER_TEMP"/artifacts/*/*.zip; do python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$f" dist/standalone; done
+          ls dist/standalone
+      - name: 打一鍵安裝包（每個系統一個）
+        run: |
+          # 中間文件都放在倉庫目錄外面，免得被打進普通版安裝包
+          OUT="$RUNNER_TEMP/out"; UP="$RUNNER_TEMP/up"
+          mkdir -p "$OUT"
+          python3 scripts/build-oneclick.py --out "$OUT" --standalone dist/standalone \
+            --relay "${{ github.event.inputs.relay || 'https://relay.example.com' }}" \
+            --approver "${{ github.event.inputs.approver || 'local' }}"
+          ls -la "$OUT"
+          # 下載頁（relay.example.com/download/）要放的整套文件：四個安裝包、index.html、SHA256SUMS.txt
+          python3 scripts/build-download-page.py --from "$OUT" --out "$UP/page"
+          # Windows：解開成文件夾上傳，下載後解壓一次就是安裝包（Windows 不需要保留權限）
+          mkdir -p "$UP/win" "$UP/mac" "$UP/linux" "$UP/py"
+          python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$OUT"/*-windows-x64.zip "$UP/win"
+          # Mac / Linux：保留 zip 原樣（裡面的可執行權限和 Mac 程序的簽名要靠 zip 保存）
+          mv "$OUT"/*-macos.zip "$UP/mac/"
+          mv "$OUT"/*-linux-x64.zip "$UP/linux/"
+          rm -f "$OUT"/*-windows-x64.zip
+          mv "$OUT"/遠控橋一鍵安裝-*.zip "$UP/py/"
+          find "$UP" -maxdepth 2 | sort; du -sh "$UP"/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 遠控橋安裝包-Windows
+          path: ${{ runner.temp }}/up/win/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 遠控橋安裝包-Mac
+          path: ${{ runner.temp }}/up/mac/
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 遠控橋安裝包-Linux
+          path: ${{ runner.temp }}/up/linux/
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download-page
+          path: ${{ runner.temp }}/up/page/
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 遠控橋安裝包-普通版-需要Python
+          path: ${{ runner.temp }}/up/py/
+          if-no-files-found: error

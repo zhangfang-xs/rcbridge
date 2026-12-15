@@ -1,0 +1,16 @@
+# 把 rc.example.com 換成你自己的域名（先把域名解析到服務器 IP）。
+# Caddy 會自動申請並續期 HTTPS 證書。需要服務器放行 80 和 443 端口。
+rc.example.com {
+	# 不記錄訪問日誌：避免「網址帶令牌」的地址寫進日誌
+	log {
+		output discard
+	}
+	encode gzip
+	reverse_proxy 127.0.0.1:8770 {
+		# 工具調用可能要等你在手機上確認，給足時間
+		transport http {
+			read_timeout 20m
+			write_timeout 20m
+		}
+	}
+}

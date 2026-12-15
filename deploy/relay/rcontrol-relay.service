@@ -1,0 +1,21 @@
+[Unit]
+Description=RC Bridge relay (遠控橋中繼)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=rcontrol
+Group=rcontrol
+Environment=RCONTROL_HOME=/var/lib/rcontrol
+ExecStart=/opt/rcontrol/venv/bin/rcontrol relay run
+Restart=always
+RestartSec=3
+# 加固
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/rcontrol
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rcontrol"
+version = "0.3.3"
+description = "RC Bridge 遠控橋：讓你自己的智能體（電腦端、手機端）經 MCP 遠程控制授權的電腦"
+authors = [{ name = "zhangfang-xs (帳房先生)" }]
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["aiohttp>=3.9", "certifi"]
+
+[project.optional-dependencies]
+# 被控電腦需要：截圖、鼠標鍵盤、剪貼板、進程列表、托盤圖標（彈窗和提示條用 Python 自帶的 tkinter）
+desktop = ["pillow>=10", "mss>=9", "pyautogui>=0.9.54", "pyperclip>=1.8", "psutil>=5.9", "pystray>=0.19"]
+
+[project.scripts]
+rcontrol = "rcontrol.cli:main"
+
+[tool.setuptools]
+packages = ["rcontrol"]

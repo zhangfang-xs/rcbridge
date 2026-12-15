@@ -1,0 +1,26 @@
+# 沒有域名時用：直接用公網 IP 提供 HTTPS。install-relay.sh 會把 __ADDR__ 換成你的 IP。
+# 證書來自 Let's Encrypt 的 IP 證書：只有 6 天有效，Caddy 會自動提前續期，手機和電腦都直接信任。
+# 需要 Caddy 2.10 或更新，且服務器放行 80 和 443（簽證書時 Let's Encrypt 要連進來驗證）。
+{
+	# 阿里雲等雲服務器網卡上只有內網 IP，客戶端用 IP 連接時不帶域名（SNI），
+	# 這裡告訴 Caddy 這種連接用公網 IP 的證書。
+	default_sni __ADDR__
+	cert_issuer acme {
+		profile shortlived
+	}
+}
+
+https://__ADDR__ {
+	# 不記錄訪問日誌：避免「網址帶令牌」的地址寫進日誌
+	log {
+		output discard
+	}
+	encode gzip
+	reverse_proxy 127.0.0.1:8770 {
+		# 工具調用可能要等你確認，給足時間
+		transport http {
+			read_timeout 20m
+			write_timeout 20m
+		}
+	}
+}
