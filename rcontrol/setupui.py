@@ -23,9 +23,9 @@ def _relay_for(home: Path, relay: str) -> str:
 
 def disconnect_hint() -> str:
     if sys.platform == "win32":
-        return "點紅色提示條或右下角托盤圖標上的「斷開」，或雙擊桌面上的「斷開遠程控制」。"
+        return "點紅色提示條或右下角托盤圖標上的「斷開」，或雙擊桌面上的「遠程控制」。"
     if sys.platform == "darwin":
-        return "點紅色提示條上的「斷開」，或雙擊桌面上的「斷開遠程控制」。"
+        return "點紅色提示條上的「斷開」，或雙擊桌面上的「遠程控制」。"
     return "點紅色提示條上的「斷開」，或運行 rcontrol host pause。"
 
 

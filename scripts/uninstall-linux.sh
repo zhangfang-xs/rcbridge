@@ -65,11 +65,11 @@ sleep 1
 rm_if_ours() { local f; for f in "$@"; do [ -f "$f" ] && grep -qF "$DIR/" "$f" 2>/dev/null && rm -f "$f"; done; return 0; }
 rm_if_ours "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/rcbridge-host.desktop"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-rm_if_ours "$APPS"/rcbridge-pair.desktop "$APPS"/rcbridge-pause.desktop "$APPS"/rcbridge-resume.desktop \
+rm_if_ours "$APPS"/rcbridge-pair.desktop "$APPS"/rcbridge-toggle.desktop "$APPS"/rcbridge-pause.desktop "$APPS"/rcbridge-resume.desktop \
       "$APPS"/rcbridge-check.desktop "$APPS"/rcbridge-uninstall.desktop
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" >/dev/null 2>&1
 DESK="$(xdg-user-dir DESKTOP 2>/dev/null)"; [ -n "$DESK" ] || DESK="$HOME/Desktop"
-for d in "$DESK" "$HOME/Desktop"; do rm_if_ours "$d/斷開遠程控制.desktop" "$d/恢復遠程控制.desktop"; done
+for d in "$DESK" "$HOME/Desktop"; do rm_if_ours "$d/遠程控制.desktop" "$d/斷開遠程控制.desktop" "$d/恢復遠程控制.desktop"; done
 
 # 程序
 rm -rf "$DIR/venv" "$DIR/app" "$DIR/scripts"

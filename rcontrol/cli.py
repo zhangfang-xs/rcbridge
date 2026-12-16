@@ -261,11 +261,11 @@ def cmd_host_pause(args, paused: bool):
     if paused:
         msg = "已斷開所有遠程控制：智能體都不能再操作這台電腦，正在等的確認全部拒絕。"
         _out(msg + "恢復：rcontrol host resume")
-        gui_msg = msg + "\n\n想恢復時，雙擊「恢復遠程控制」。"
+        gui_msg = msg + "\n\n想恢復時，再雙擊桌面上的「遠程控制」。"
     else:
         msg = "已恢復遠程控制。有人操作時屏幕頂部會出現紅色提示條，高危操作會彈窗讓你確認。"
         _out(msg)
-        gui_msg = msg + "\n\n想斷開時，雙擊「斷開遠程控制」。"
+        gui_msg = msg + "\n\n想斷開時，再雙擊桌面上的「遠程控制」。"
     if getattr(args, "gui", False):
         try:
             import tkinter as tk
@@ -277,6 +277,33 @@ def cmd_host_pause(args, paused: bool):
             root.destroy()
         except Exception:
             pass
+
+
+def cmd_host_toggle(args):
+    """一鍵切換斷開 / 恢復，給桌面「遠程控制」圖標用：先看當前狀態，再問一句要不要切換。"""
+    home = _home(args, "host")
+    cfg = _load_host_cfg(home)
+    paused_now = bool(cfg.get("paused"))
+    gui = getattr(args, "gui", False)
+    if gui:
+        ok = True
+        try:
+            import tkinter as tk
+            from tkinter import messagebox
+            root = tk.Tk()
+            root.withdraw()
+            root.attributes("-topmost", True)
+            if paused_now:
+                ok = messagebox.askyesno("遠控橋", "遠程控制目前已斷開。\n\n要恢復嗎？", parent=root)
+            else:
+                ok = messagebox.askyesno("遠控橋", "遠程控制目前已開啟。\n\n要斷開嗎？", parent=root)
+            root.destroy()
+        except Exception:
+            ok = True
+        if not ok:
+            return
+    # 複用 pause/resume 的寫入和提示
+    cmd_host_pause(args, not paused_now)
 
 
 def cmd_host_consent(args):
@@ -483,6 +510,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = common(hs.add_parser("resume", help="恢復遠程控制"))
     sp.add_argument("--gui", action="store_true", help="用彈窗顯示結果（桌面快捷方式用）")
     sp.set_defaults(fn=lambda a: cmd_host_pause(a, False))
+    sp = common(hs.add_parser("toggle", help="一鍵切換：斷開 / 恢復（桌面「遠程控制」圖標用）"))
+    sp.add_argument("--gui", action="store_true", help="用彈窗先問再切換（桌面快捷方式用）")
+    sp.set_defaults(fn=cmd_host_toggle)
     sp = common(hs.add_parser("consent", help="本機確認設置：誰能批准、彈窗、提示條、托盤"))
     sp.add_argument("--approver", choices=["local", "any"],
                     help="local：只有電腦前的人能批准；any：電腦前的人或手機都能批准")

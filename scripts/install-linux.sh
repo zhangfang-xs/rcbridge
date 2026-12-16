@@ -12,7 +12,7 @@
 #   2. 獨立版把程序複製到安裝目錄（默認 ~/.local/share/RemoteControl，可選其他位置）；普通版在那裡建虛擬環境、裝必要的包
 #   3. 初始化被控端（默認只能本機批准），彈出配對窗口
 #   4. 登錄桌面後自動啟動（~/.config/autostart，用你的用戶身份運行，意外退出會自動重啟）
-#   5. 桌面放「斷開遠程控制」「恢復遠程控制」，應用菜單裡放「遠控橋」（連接、斷開、恢復、自檢、卸載）
+#   5. 桌面放一個「遠程控制」（雙擊切換斷開 / 恢復），應用菜單裡放「遠控橋」（連接、切換、自檢、卸載）
 # 不會：開端口、改防火牆、裝系統服務、用 root 運行被控端。
 #
 # 關於 Wayland：Ubuntu 22.04+、Fedora 等默認是 Wayland 桌面。Wayland 不允許普通程序操作別的窗口，
@@ -412,13 +412,11 @@ DESK_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
 [ -n "$DESK_DIR" ] && [ "$DESK_DIR" != "$HOME" ] || DESK_DIR="$HOME/Desktop"
 [ -d "$DESK_DIR" ] || DESK_DIR=""
 if [ -n "$DESK_DIR" ]; then
-  desk "$DESK_DIR/斷開遠程控制.desktop" "斷開遠程控制" "立即停止所有遠程控制" false "${RC[@]}" host pause --gui --home "$DATA"
-  desk "$DESK_DIR/恢復遠程控制.desktop" "恢復遠程控制" "重新允許遠程控制" false "${RC[@]}" host resume --gui --home "$DATA"
+  desk "$DESK_DIR/遠程控制.desktop" "遠程控制" "雙擊切換：斷開 / 恢復遠程控制" false "${RC[@]}" host toggle --gui --home "$DATA"
 fi
 mkdir -p "$APPS_DIR"
 desk "$APPS_DIR/rcbridge-pair.desktop" "遠控橋：連接遠程控制（輸入配對碼）" "輸入對方給的配對碼" false "${RC[@]}" host pair-gui --home "$DATA"
-desk "$APPS_DIR/rcbridge-pause.desktop" "遠控橋：斷開遠程控制" "立即停止所有遠程控制" false "${RC[@]}" host pause --gui --home "$DATA"
-desk "$APPS_DIR/rcbridge-resume.desktop" "遠控橋：恢復遠程控制" "重新允許遠程控制" false "${RC[@]}" host resume --gui --home "$DATA"
+desk "$APPS_DIR/rcbridge-toggle.desktop" "遠控橋：遠程控制（斷開 / 恢復）" "雙擊切換：斷開 / 恢復遠程控制" false "${RC[@]}" host toggle --gui --home "$DATA"
 desk "$APPS_DIR/rcbridge-check.desktop" "遠控橋：自檢" "檢查截圖、鍵鼠、彈窗是否可用" false "${RC[@]}" host check --gui --home "$DATA"
 desk "$APPS_DIR/rcbridge-uninstall.desktop" "遠控橋：卸載" "卸載遠控橋" true /bin/bash "$APPDIR/scripts/uninstall-linux.sh" --gui
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
@@ -467,7 +465,7 @@ if [ "$paired" = 1 ]; then
   info "安裝完成，這台電腦已經可以被遠程控制。
 
 • 被控制時屏幕上方有紅色提示條，點「斷開」就停。
-• 也可以雙擊桌面「斷開遠程控制」，想恢復時雙擊「恢復遠程控制」。
+• 也可以雙擊桌面「遠程控制」斷開，斷開後再雙擊一次就恢復。
   （第一次雙擊時，桌面可能要你右鍵選「允許運行」。）
 • 卸載：應用菜單裡的「遠控橋：卸載」。$tail_msg"
 else

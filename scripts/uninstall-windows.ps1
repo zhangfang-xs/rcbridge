@@ -16,7 +16,7 @@ Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Remove-Item -Force (Join-Path ([Environment]::GetFolderPath("Startup")) "RCBridgeHost.lnk") -ErrorAction SilentlyContinue
 $desk = [Environment]::GetFolderPath("Desktop")
-Remove-Item -Force (Join-Path $desk "斷開遠程控制.lnk"), (Join-Path $desk "恢復遠程控制.lnk") -ErrorAction SilentlyContinue
+Remove-Item -Force (Join-Path $desk "遠程控制.lnk"), (Join-Path $desk "斷開遠程控制.lnk"), (Join-Path $desk "恢復遠程控制.lnk") -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force (Join-Path ([Environment]::GetFolderPath("Programs")) "遠控橋") -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
 Remove-Item -Recurse -Force (Join-Path $InstallDir "venv") -ErrorAction SilentlyContinue

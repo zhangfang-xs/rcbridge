@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rcontrol"
-version = "0.3.3"
+version = "0.3.4"
 description = "RC Bridge 遠控橋：讓你自己的智能體（電腦端、手機端）經 MCP 遠程控制授權的電腦"
 authors = [{ name = "zhangfang-xs (賬房先生)" }]
 license = "MIT"

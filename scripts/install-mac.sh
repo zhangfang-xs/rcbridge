@@ -14,7 +14,7 @@
 #      可選其他位置）；普通版在那裡建虛擬環境、裝必要的包
 #   3. 初始化被控端（默認只能本機批准），彈出配對窗口
 #   4. 登錄後自動啟動（LaunchAgent，用你的用戶身份運行）
-#   5. 桌面放「斷開遠程控制」「恢復遠程控制」，應用程序裡放「遠控橋」文件夾（連接、卸載）
+#   5. 桌面放一個「遠程控制」（雙擊切換斷開 / 恢復），應用程序裡放「遠控橋」文件夾（連接、卸載）
 # 不會：開端口、改防火牆、裝系統服務。
 set -euo pipefail
 
@@ -239,10 +239,8 @@ make_app() {  # make_app 路徑.app 命令參數...
   fi
 }
 mkdir -p "$MENU"
-make_app "$HOME/Desktop/斷開遠程控制.app" host pause --gui --home "$DATA"
-make_app "$HOME/Desktop/恢復遠程控制.app" host resume --gui --home "$DATA"
-make_app "$MENU/斷開遠程控制.app" host pause --gui --home "$DATA"
-make_app "$MENU/恢復遠程控制.app" host resume --gui --home "$DATA"
+make_app "$HOME/Desktop/遠程控制.app" host toggle --gui --home "$DATA"
+make_app "$MENU/遠程控制.app" host toggle --gui --home "$DATA"
 make_app "$MENU/連接遠程控制（輸入配對碼）.app" host pair-gui --home "$DATA"
 cat > "$MENU/卸載遠控橋.command" <<EOF
 #!/bin/bash
@@ -293,12 +291,12 @@ PNAME="Python"; PADD=""
 PERM="還差一步：macOS 要你允許遠控橋截圖和操作鼠標鍵盤。
 • 系統可能會彈出「$PNAME 想要錄製屏幕」「$PNAME 想要控制這台電腦」，點「打開系統設置」。
 • 接下來也會自動打開「系統設置 → 隱私與安全性」：在「輔助功能」和「屏幕錄製」（新系統叫「屏幕與系統錄音」）裡打開「$PNAME」的開關$PADD。
-• 打開開關後，雙擊桌面「恢復遠程控制」或註銷再登錄，讓設置生效。"
+• 打開開關後，雙擊桌面「遠程控制」或註銷再登錄，讓設置生效。"
 if [ "$paired" = 1 ]; then
   box "安裝完成，這台 Mac 已經可以被遠程控制。
 
 • 被控制時屏幕上方有紅色提示條，點「斷開」就停。
-• 也可以雙擊桌面「斷開遠程控制」，想恢復時雙擊「恢復遠程控制」。
+• 也可以雙擊桌面「遠程控制」斷開，斷開後再雙擊一次就恢復。
 • 卸載：打開「應用程序 → 遠控橋 → 卸載遠控橋」。
 
 $PERM" >/dev/null

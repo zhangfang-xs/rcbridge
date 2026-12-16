@@ -268,8 +268,7 @@ if ($Friendly) {
     $menu = Join-Path ([Environment]::GetFolderPath("Programs")) "遠控橋"
     New-Item -ItemType Directory -Force -Path $menu | Out-Null
     foreach ($dir in @($desk, $menu)) {
-        New-Lnk (Join-Path $dir "斷開遠程控制.lnk") "${RcPreStr}host pause --gui $homeArg" "斷開所有遠程控制"
-        New-Lnk (Join-Path $dir "恢復遠程控制.lnk") "${RcPreStr}host resume --gui $homeArg" "恢復遠程控制"
+        New-Lnk (Join-Path $dir "遠程控制.lnk") "${RcPreStr}host toggle --gui $homeArg" "斷開 / 恢復遠程控制（雙擊切換）"
     }
     New-Lnk (Join-Path $menu "連接遠程控制（輸入配對碼）.lnk") "${RcPreStr}host pair-gui $homeArg" "輸入配對碼連接中繼"
     $un = Join-Path $InstallDir "卸載遠控橋.cmd"
@@ -320,8 +319,8 @@ if ($Friendly) {
         $msg = "安裝完成，這台電腦已經可以被遠程控制。`n`n" +
             "· 有人操作時，屏幕頂部會出現紅色提示條`n" +
             "· 寫文件、運行命令這類操作會彈窗，你不點「批准」就不會執行`n" +
-            "· 隨時斷開：點提示條或右下角托盤圖標上的「斷開」，或雙擊桌面上的「斷開遠程控制」`n" +
-            "· 想恢復：雙擊桌面上的「恢復遠程控制」`n" +
+            "· 隨時斷開：點提示條或右下角托盤圖標上的「斷開」，或雙擊桌面上的「遠程控制」`n" +
+            "· 斷開後想恢復：再雙擊一次桌面上的「遠程控制」`n" +
             "· 卸載：開始菜單 → 遠控橋 → 卸載遠控橋"
     } else {
         $msg = "安裝完成，但還沒有輸入配對碼，所以現在還不能被遠程控制。`n`n" +

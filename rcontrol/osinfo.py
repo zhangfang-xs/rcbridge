@@ -122,7 +122,7 @@ def mac_request_permissions_once(home: Path, every_sec: int = 86400) -> dict | N
 MAC_PERM_APP = "遠控橋" if getattr(sys, "frozen", False) else "Python"
 MAC_SCREEN_HINT = ("macOS 還沒允許遠控橋截屏，圖裡只有桌面背景、看不到窗口。請電腦前的人打開"
                    "「系統設置 → 隱私與安全性 → 屏幕錄製（新系統叫「屏幕與系統錄音」）」，"
-                   f"把「{MAC_PERM_APP}」的開關打開，然後雙擊桌面「恢復遠程控制」或重新登錄。")
+                   f"把「{MAC_PERM_APP}」的開關打開，然後雙擊桌面「遠程控制」或重新登錄。")
 MAC_AX_HINT = ("macOS 還沒允許遠控橋操作鼠標鍵盤，系統會直接忽略這些操作。請電腦前的人打開"
                f"「系統設置 → 隱私與安全性 → 輔助功能」，把「{MAC_PERM_APP}」的開關打開（列表裡沒有就點 + 號添加）。")
 

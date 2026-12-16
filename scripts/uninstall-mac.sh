@@ -53,7 +53,7 @@ if [ -f "$PLIST" ] && ! grep -qF "$DIR/" "$PLIST" 2>/dev/null; then OURS=0; fi
 if [ "$OURS" = 1 ]; then
   launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || launchctl unload "$PLIST" >/dev/null 2>&1 || true
   rm -f "$PLIST"
-  rm -rf "$HOME/Desktop/斷開遠程控制.app" "$HOME/Desktop/恢復遠程控制.app" \
+  rm -rf "$HOME/Desktop/遠程控制.app" "$HOME/Desktop/斷開遠程控制.app" "$HOME/Desktop/恢復遠程控制.app" \
          "$HOME/Desktop/斷開遠程控制.command" "$HOME/Desktop/恢復遠程控制.command" \
          "$HOME/Applications/遠控橋"
 fi
