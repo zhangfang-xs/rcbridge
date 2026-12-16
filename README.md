@@ -238,3 +238,21 @@ alias rcontrol='sudo -u rcontrol env RCONTROL_HOME=/var/lib/rcontrol /opt/rcontr
 `python tests/test_platform.py` 不需要桌面，跑 21 項跨平台檢查：Mac / Windows / Linux 快捷鍵換算、X11 / Wayland 識別、`host check` 報告、各安裝腳本語法、一鍵安裝包裡三個系統的入口和權限。
 
 `python tests/test_standalone.py --exe 獨立版程序 [--gui]` 用打包好的程序當被控端：版本和自檢（Linux 上檢查 Tk 帶 Xft）、預設中繼初始化、配對、上線、系統信息、中文文件讀寫、進程列表、批准後運行命令和寫文件、斷開和恢復；加 `--gui`（有桌面或 xvfb-run 時）再測截圖和鼠標，共 17 項。
+
+## 九、常見問題
+
+**客戶端報連接超時 / fetch failed，嘗試的地址像 `198.18.x.x` 或 `2001:2::...`**
+
+這是代理軟件（Clash / FlClash 等）開了 fake-ip（假 IP）模式造成的：它把中繼域名解析成一個假地址，而有些客戶端（例如帶沙盒的 WorkBuddy）的網絡請求又沒走代理，拿着假地址當然連不上。三選一，改哪個都行：
+
+- **改 hosts，把中繼域名指到服務器真實 IP**（最直接）：
+  - Windows：`C:\Windows\System32\drivers\etc\hosts`（要管理員），加一行 `203.0.113.10  relay.example.com`
+  - Mac / Linux：`/etc/hosts`，同樣加一行
+- 或在代理軟件的 **fake-ip 白名單**（fake-ip-filter）裡加上中繼域名，讓它解析成真實 IP；
+- 或把中繼域名的流量設成**直連（DIRECT）**。
+
+改完清一下 DNS 緩存（Windows：`ipconfig /flushdns`），客戶端重連即可。用 `ping 中繼域名` 或 `nslookup` 看解析出來的是不是真實 IP 可以確認（注意 `nslookup` 不讀 hosts，要用 `ping` 之類走系統解析的來驗證 hosts 是否生效）。
+
+**客戶端一直 401 / 未授權**：令牌沒填對或複製時帶了空格；重新 `rcontrol relay add-agent` 生成一個，注意令牌只顯示一次。
+
+**客戶端連上了但控不到電腦**：被控端沒在線（`rcontrol host status` 看），或這台電腦在中繼上被撤銷了、要重新 `host pair` 配對。
